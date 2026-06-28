@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nyaya — Your AI Lawyer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #F7F3EA;
+    --paper-deep: #EFE8D8;
+    --ink: #1C1B19;
+    --ink-soft: #3a3833;
+    --seal: #8B1A1A;
+    --seal-deep: #6e1414;
+    --stamp: #5C5440;
+    --line: rgba(28,27,25,0.14);
+    --line-strong: rgba(28,27,25,0.28);
+    --serif: 'Source Serif 4', Georgia, serif;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* faint paper texture */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(92,84,64,0.03), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(92,84,64,0.04), transparent 45%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 32px; position:relative; z-index:1; }
+
+  a{ color:inherit; text-decoration:none; }
+
+  /* ---------- NAV ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(247,243,234,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 32px;
+    max-width:1180px; margin:0 auto;
+  }
+  .logo{
+    font-family:var(--serif); font-weight:700; font-size:1.5rem;
+    letter-spacing:0.01em;
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .logo .mark{
+    font-family:var(--mono); font-size:0.62rem; color:var(--seal);
+    letter-spacing:0.12em; border:1px solid var(--seal); padding:2px 6px;
+    transform:translateY(-4px);
+  }
+  .nav-links{
+    display:flex; gap:36px; font-family:var(--mono); font-size:0.78rem;
+    letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .nav-links a{ position:relative; padding-bottom:4px; }
+  .nav-links a:hover{ color:var(--ink); }
+  .nav-cta{
+    font-family:var(--mono); font-size:0.78rem; letter-spacing:0.05em;
+    background:var(--ink); color:var(--paper);
+    padding:10px 20px; border:1px solid var(--ink);
+    text-transform:uppercase;
+    transition:background .2s, color .2s;
+  }
+  .nav-cta:hover{ background:var(--seal); border-color:var(--seal); }
+  .nav-mobile-hide{ display:flex; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:88px 0 60px;
+    display:grid; grid-template-columns: 1.05fr 0.95fr; gap:64px; align-items:center;
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:0.74rem; letter-spacing:0.16em;
+    text-transform:uppercase; color:var(--seal);
+    display:flex; align-items:center; gap:10px; margin-bottom:22px;
+  }
+  .eyebrow::before{ content:"§"; font-family:var(--serif); font-size:1rem; }
+
+  h1{
+    font-family:var(--serif); font-weight:600;
+    font-size:3.6rem; line-height:1.04; letter-spacing:-0.01em;
+    margin-bottom:26px;
+  }
+  h1 em{ font-style:italic; color:var(--seal); font-weight:500; }
+
+  .hero-sub{
+    font-size:1.08rem; line-height:1.65; color:var(--ink-soft);
+    max-width:480px; margin-bottom:34px;
+  }
+
+  .hero-actions{ display:flex; gap:16px; align-items:center; margin-bottom:28px; }
+  .btn-primary{
+    font-family:var(--mono); font-size:0.82rem; letter-spacing:0.04em;
+    text-transform:uppercase;
+    background:var(--seal); color:var(--paper);
+    padding:16px 30px; border:1px solid var(--seal);
+    display:inline-flex; align-items:center; gap:10px;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn-primary:hover{ transform:translateY(-2px); box-shadow:0 6px 0 var(--seal-deep); }
+  .btn-ghost{
+    font-family:var(--mono); font-size:0.82rem; letter-spacing:0.04em;
+    text-transform:uppercase; color:var(--ink);
+    padding:16px 6px; border-bottom:1px solid var(--ink-soft);
+  }
+  .btn-ghost:hover{ border-color:var(--seal); color:var(--seal); }
+
+  .hero-trust{
+    font-family:var(--mono); font-size:0.72rem; color:var(--stamp);
+    letter-spacing:0.04em;
+  }
+
+  /* ---------- DOCUMENT SIGNATURE ELEMENT ---------- */
+  .doc-stage{
+    position:relative;
+    perspective:1400px;
+  }
+  .doc-paper{
+    background:#FFFDF8;
+    border:1px solid var(--line-strong);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.03), 0 24px 50px -20px rgba(28,27,25,0.25);
+    padding:38px 36px 42px;
+    width:100%; max-width:440px; margin:0 auto;
+    position:relative;
+    font-family:var(--serif);
+    min-height:520px;
+  }
+  .doc-paper::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:6px;
+    background:repeating-linear-gradient(90deg, var(--seal) 0 14px, transparent 14px 22px);
+    opacity:0.55;
+  }
+  .doc-head{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:18px;
+  }
+  .doc-head .to{ font-size:0.72rem; font-family:var(--mono); color:var(--stamp); letter-spacing:0.04em; }
+  .doc-head .ref{ font-size:0.68rem; font-family:var(--mono); color:var(--stamp); text-align:right; }
+  .doc-title{
+    font-size:1.18rem; font-weight:600; text-align:center;
+    letter-spacing:0.02em; text-transform:uppercase; margin-bottom:22px;
+    border-bottom:2px solid var(--ink); display:inline-block; padding-bottom:6px;
+  }
+  .doc-title-wrap{ text-align:center; margin-bottom:22px; }
+  .doc-line{
+    font-size:0.92rem; line-height:1.75; color:var(--ink-soft);
+    margin-bottom:12px; overflow:hidden;
+    white-space:nowrap; width:0;
+    border-right:0;
+  }
+  .doc-line strong{ color:var(--ink); font-weight:600; }
+  .doc-line.wrap-text{ white-space:normal; width:100%; }
+
+  .typewriter{
+    animation: typeline 1.1s steps(40,end) forwards;
+  }
+
+  @keyframes typeline{
+    from{ width:0; }
+    to{ width:100%; }
+  }
+
+  .doc-seal-zone{
+    position:absolute; right:34px; bottom:30px;
+    width:96px; height:96px;
+    opacity:0; transform:scale(2.4) rotate(-18deg);
+  }
+  .doc-seal-zone.stamped{
+    animation: stampdown 0.42s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes stampdown{
+    0%{ opacity:0; transform:scale(2.4) rotate(-18deg); }
+    60%{ opacity:1; transform:scale(0.92) rotate(-12deg); }
+    80%{ transform:scale(1.06) rotate(-12deg); }
+    100%{ opacity:1; transform:scale(1) rotate(-12deg); }
+  }
+  .seal-ring{
+    width:100%; height:100%; border-radius:50%;
+    border:2.5px solid var(--seal);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--seal); font-family:var(--mono);
+    font-size:0.52rem; letter-spacing:0.05em; text-align:center;
+    position:relative;
+    mix-blend-mode:multiply;
+  }
+  .seal-ring::before{
+    content:""; position:absolute; inset:8px; border:1px solid var(--seal); border-radius:50%;
+  }
+  .seal-ring span{ display:block; font-weight:700; }
+
+  .doc-footer-tag{
+    position:absolute; left:36px; bottom:30px;
+    font-family:var(--mono); font-size:0.64rem; color:var(--stamp);
+    letter-spacing:0.04em;
+  }
+  .doc-footer-tag .dot{
+    width:6px; height:6px; border-radius:50%; background:#2e7d4f;
+    display:inline-block; margin-right:6px;
+    animation:pulse 1.6s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; } 50%{ opacity:0.35; }
+  }
+
+  .doc-glow{
+    position:absolute; inset:-30px; z-index:-1;
+    background:radial-gradient(circle, rgba(139,26,26,0.07), transparent 65%);
+  }
+
+  /* ---------- TRUST STRIP ---------- */
+  .trust-strip{
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    padding:22px 0;
+  }
+  .trust-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--mono); font-size:0.74rem; letter-spacing:0.03em;
+    color:var(--stamp); flex-wrap:wrap; gap:16px;
+  }
+
+  /* ---------- BRAND MARK: NYAY DEVI ---------- */
+  .mark-section{ background:var(--paper-deep); }
+  .mark-grid{
+    display:grid; grid-template-columns: 1fr 0.85fr; gap:56px; align-items:center;
+  }
+  .mark-copy h2{ max-width:520px; }
+  .mark-figure{ display:flex; justify-content:center; }
+  .devi-svg{ width:100%; max-width:340px; height:auto; }
+
+  #beamGroup{
+    transform-origin: 282px 54px;
+    animation: tip 6s ease-in-out infinite;
+  }
+  @keyframes tip{
+    0%   { transform: rotate(0deg); }
+    8%   { transform: rotate(-18deg); }
+    38%  { transform: rotate(-18deg); }
+    50%  { transform: rotate(17deg); }
+    62%  { transform: rotate(17deg); }
+    78%  { transform: rotate(0deg); }
+    100% { transform: rotate(0deg); }
+  }
+  .doc-stroke{
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+    animation: drawline 6s ease-in-out infinite;
+  }
+  .doc-stroke:nth-child(1){ animation-delay: 0.4s; }
+  .doc-stroke:nth-child(2){ animation-delay: 0.8s; }
+  .doc-stroke:nth-child(3){ animation-delay: 1.2s; }
+  @keyframes drawline{
+    0%, 5%   { stroke-dashoffset: 22; opacity: 0; }
+    15%, 70% { stroke-dashoffset: 0; opacity: 1; }
+    85%, 100%{ stroke-dashoffset: 0; opacity: 1; }
+  }
+  #sealGlow{ opacity: 0; animation: glowin 6s ease-in-out infinite; }
+  @keyframes glowin{
+    0%, 74% { opacity: 0; }
+    80%, 96%{ opacity: 0.85; }
+    100%    { opacity: 0; }
+  }
+
+  /* ---------- SECTION HEADERS ---------- */
+  .section{ padding:100px 0; border-bottom:1px solid var(--line); }
+  .section-tag{
+    font-family:var(--mono); font-size:0.74rem; letter-spacing:0.16em;
+    text-transform:uppercase; color:var(--seal); margin-bottom:16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-tag::before{ content:"§"; font-family:var(--serif); }
+  .section h2{
+    font-family:var(--serif); font-weight:600; font-size:2.5rem;
+    line-height:1.12; letter-spacing:-0.01em; max-width:680px; margin-bottom:18px;
+  }
+  .section-lede{
+    font-size:1.04rem; color:var(--ink-soft); line-height:1.65; max-width:560px;
+  }
+
+  /* ---------- DOCKET / SERVICES ---------- */
+  .docket{
+    margin-top:56px;
+    border-top:1px solid var(--line-strong);
+  }
+  .docket-row{
+    display:grid; grid-template-columns: 90px 1.3fr 1.7fr 140px;
+    gap:24px; align-items:start;
+    padding:30px 0; border-bottom:1px solid var(--line);
+    transition:background .2s;
+  }
+  .docket-row:hover{ background:rgba(139,26,26,0.035); }
+  .docket-num{
+    font-family:var(--mono); font-size:0.78rem; color:var(--stamp);
+    padding-top:4px;
+  }
+  .docket-title{
+    font-family:var(--serif); font-weight:600; font-size:1.32rem;
+    letter-spacing:-0.005em;
+  }
+  .docket-desc{
+    font-size:0.95rem; line-height:1.6; color:var(--ink-soft);
+    padding-top:3px;
+  }
+  .docket-meta{
+    font-family:var(--mono); font-size:0.7rem; color:var(--seal);
+    text-align:right; letter-spacing:0.03em; padding-top:5px;
+    text-transform:uppercase;
+  }
+
+  /* ---------- PROCESS (case file stages) ---------- */
+  .case-file{
+    margin-top:56px;
+    display:grid; grid-template-columns: repeat(4, 1fr); gap:0;
+    border:1px solid var(--line-strong);
+  }
+  .case-stage{
+    padding:32px 26px; border-right:1px solid var(--line-strong);
+    position:relative;
+  }
+  .case-stage:last-child{ border-right:none; }
+  .case-stage::after{
+    content:"";
+    position:absolute; top:50%; right:-1px; transform:translateY(-50%);
+    width:8px; height:8px; background:var(--paper);
+    border:1.5px solid var(--seal); border-radius:50%;
+    display:none;
+  }
+  .case-stage:not(:last-child)::after{ display:block; }
+  .case-stage-label{
+    font-family:var(--mono); font-size:0.66rem; color:var(--seal);
+    letter-spacing:0.08em; text-transform:uppercase; margin-bottom:14px;
+  }
+  .case-stage h3{
+    font-family:var(--serif); font-size:1.18rem; font-weight:600; margin-bottom:10px;
+    line-height:1.25;
+  }
+  .case-stage p{
+    font-size:0.88rem; color:var(--ink-soft); line-height:1.55;
+  }
+
+  /* ---------- TESTIMONIAL / EXHIBIT ---------- */
+  .exhibit{
+    background:var(--ink); color:var(--paper);
+    border-bottom:none;
+  }
+  .exhibit .section-tag{ color:#c98e8e; }
+  .exhibit-grid{
+    margin-top:50px;
+    display:grid; grid-template-columns: repeat(3, 1fr); gap:28px;
+  }
+  .exhibit-card{
+    border:1px solid rgba(247,243,234,0.16);
+    padding:30px 26px;
+    position:relative;
+  }
+  .exhibit-num{
+    font-family:var(--mono); font-size:0.66rem; color:#c98e8e;
+    letter-spacing:0.06em; margin-bottom:18px; display:block;
+  }
+  .exhibit-quote{
+    font-family:var(--serif); font-size:1.08rem; line-height:1.55;
+    margin-bottom:22px; font-style:italic;
+  }
+  .exhibit-who{
+    font-family:var(--mono); font-size:0.72rem; color:rgba(247,243,234,0.55);
+    letter-spacing:0.03em;
+  }
+
+  /* ---------- PRICING ---------- */
+  .pricing-grid{
+    margin-top:56px; display:grid; grid-template-columns:repeat(3,1fr); gap:0;
+    border:1px solid var(--line-strong);
+  }
+  .price-card{
+    padding:40px 32px; border-right:1px solid var(--line-strong);
+    display:flex; flex-direction:column;
+  }
+  .price-card:last-child{ border-right:none; }
+  .price-card.featured{ background:var(--ink); color:var(--paper); position:relative; }
+  .price-card.featured .price-tag{ color:#c98e8e; }
+  .price-card.featured .price-amt{ color:var(--paper); }
+  .price-card.featured .price-feat{ color:rgba(247,243,234,0.75); }
+  .price-card.featured .price-feat::before{ color:#c98e8e; }
+  .price-tag{
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--seal); margin-bottom:14px;
+  }
+  .price-amt{
+    font-family:var(--serif); font-weight:600; font-size:2.2rem; margin-bottom:6px;
+  }
+  .price-amt span{ font-size:0.95rem; font-family:var(--sans); color:var(--ink-soft); font-weight:400; }
+  .price-desc{ font-size:0.85rem; color:var(--ink-soft); margin-bottom:24px; }
+  .price-feats{ list-style:none; margin-bottom:28px; flex:1; }
+  .price-feat{
+    font-size:0.86rem; padding:9px 0; border-top:1px solid var(--line);
+    display:flex; gap:10px; color:var(--ink-soft);
+  }
+  .price-feat::before{ content:"—"; color:var(--seal); flex-shrink:0; }
+  .price-cta{
+    font-family:var(--mono); font-size:0.76rem; text-transform:uppercase;
+    letter-spacing:0.04em; text-align:center; padding:14px;
+    border:1px solid var(--ink); transition:all .2s;
+  }
+  .price-card.featured .price-cta{ border-color:var(--paper); }
+  .price-cta:hover{ background:var(--seal); color:var(--paper); border-color:var(--seal); }
+
+  /* ---------- DISCLAIMER STRIP ---------- */
+  .disclaimer{
+    background:var(--paper-deep);
+    padding:24px 0;
+    font-family:var(--mono); font-size:0.74rem; color:var(--stamp);
+    line-height:1.6; letter-spacing:0.01em;
+  }
+  .disclaimer .wrap{ display:flex; gap:14px; align-items:flex-start; }
+  .disclaimer .mark{ color:var(--seal); flex-shrink:0; }
+
+  /* ---------- CTA BAND ---------- */
+  .cta-band{
+    text-align:center; padding:110px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .cta-band h2{
+    font-family:var(--serif); font-weight:600; font-size:2.8rem;
+    margin:0 auto 30px; max-width:620px; line-height:1.12;
+  }
+  .cta-band .btn-primary{ font-size:0.88rem; padding:18px 36px; }
+
+  /* ---------- FOOTER ---------- */
+  footer{ padding:56px 0 40px; }
+  .footer-grid{
+    display:grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap:40px;
+    margin-bottom:48px;
+  }
+  .footer-brand .logo{ margin-bottom:14px; }
+  .footer-brand p{ font-size:0.86rem; color:var(--ink-soft); line-height:1.6; max-width:280px; }
+  .footer-col h4{
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--stamp); margin-bottom:16px;
+  }
+  .footer-col a{
+    display:block; font-size:0.88rem; color:var(--ink-soft);
+    margin-bottom:10px; transition:color .15s;
+  }
+  .footer-col a:hover{ color:var(--seal); }
+  .footer-bottom{
+    border-top:1px solid var(--line); padding-top:24px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--mono); font-size:0.72rem; color:var(--stamp);
+    flex-wrap:wrap; gap:12px;
+  }
+
+  /* ---------- REVEAL ON SCROLL ---------- */
+  .reveal{ opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.visible{ opacity:1; transform:translateY(0); }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 920px){
+    .nav-mobile-hide{ display:none; }
+    .hero{ grid-template-columns:1fr; gap:48px; padding-top:56px; }
+    h1{ font-size:2.6rem; }
+    .mark-grid{ grid-template-columns:1fr; gap:36px; }
+    .mark-figure{ order:-1; }
+    .docket-row{ grid-template-columns:1fr; gap:8px; }
+    .docket-meta{ text-align:left; }
+    .case-file{ grid-template-columns:1fr; }
+    .case-stage{ border-right:none; border-bottom:1px solid var(--line-strong); }
+    .case-stage:last-child{ border-bottom:none; }
+    .exhibit-grid{ grid-template-columns:1fr; }
+    .pricing-grid{ grid-template-columns:1fr; }
+    .price-card{ border-right:none; border-bottom:1px solid var(--line-strong); }
+    .footer-grid{ grid-template-columns:1fr 1fr; }
+    .cta-band h2{ font-size:2.1rem; }
+    .section h2{ font-size:2rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <div class="logo">न्याय <span class="mark">NYAYA</span></div>
+    <div class="nav-links nav-mobile-hide">
+      <a href="#docket">Services</a>
+      <a href="#process">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#exhibits">Reviews</a>
+    </div>
+    <a href="#start" class="nav-cta">Draft now</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Filed under — AI Legal Counsel</div>
+      <h1>Your case,<br>drafted with <em>precision</em>,<br>not paperwork.</h1>
+      <p class="hero-sub">Nyaya drafts legal notices, complaints, replies, and contracts in the language Indian courts and authorities actually expect — reviewed, structured, ready to send. No retainer. No waiting room.</p>
+      <div class="hero-actions">
+        <a href="#start" class="btn-primary">Draft your first document →</a>
+        <a href="#process" class="btn-ghost">See how it works</a>
+      </div>
+      <div class="hero-trust">Trusted for 40,000+ filings · Consumer, civil, tenancy &amp; employment matters</div>
+    </div>
+
+    <div class="doc-stage">
+      <div class="doc-glow"></div>
+      <div class="doc-paper">
+        <div class="doc-head">
+          <div class="to">TO,<br>The Manager,<br>Skyline Retail Pvt. Ltd.</div>
+          <div class="ref">REF: NYA/2026/04471<br>DATE: 28.06.2026</div>
+        </div>
+        <div class="doc-title-wrap">
+          <div class="doc-title">Legal Notice</div>
+        </div>
+        <div class="doc-line typewriter" style="animation-delay:0.1s">That my client purchased a refrigerator</div>
+        <div class="doc-line typewriter" style="animation-delay:1.3s">on 14.03.2026 bearing invoice <strong>#SR-88213</strong>,</div>
+        <div class="doc-line typewriter" style="animation-delay:2.5s">which developed a manufacturing defect</div>
+        <div class="doc-line typewriter" style="animation-delay:3.7s">within the warranty period of 12 months.</div>
+        <div class="doc-line typewriter" style="animation-delay:4.9s"><strong>Whereas</strong> repeated service requests have</div>
+        <div class="doc-line typewriter" style="animation-delay:6.1s">gone unanswered for 47 days.</div>
+
+        <div class="doc-footer-tag"><span class="dot"></span>drafted in 38s</div>
+        <div class="doc-seal-zone" id="sealZone">
+          <div class="seal-ring"><span>NYAYA<br>VERIFIED</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST STRIP -->
+  <div class="trust-strip">
+    <div class="trust-row">
+      <span>CONSUMER PROTECTION ACT, 2019</span>
+      <span>RTI ACT, 2005</span>
+      <span>IT ACT, 2000</span>
+      <span>NEGOTIABLE INSTRUMENTS ACT, 1881</span>
+      <span>RENT CONTROL ACTS (STATE-WISE)</span>
+    </div>
+  </div>
+
+  <!-- BRAND MARK: NYAY DEVI -->
+  <section class="section mark-section" id="our-mark">
+    <div class="mark-grid">
+      <div class="mark-copy">
+        <div class="section-tag">Why "Nyaya"</div>
+        <h2>The sword was retired. We kept the scale.</h2>
+        <p class="section-lede">In October 2024, the Supreme Court of India unveiled a new figure of justice — Nyay Devi. No blindfold. No sword. In its place, the Constitution: a book, not a weapon. The scale remains, weighing fact against fact.</p>
+        <p class="section-lede" style="margin-top:14px">Nyaya's mark continues that same swap. The scale tips while your draft is incomplete, then settles level the instant it's ready to send — weighed, not wielded.</p>
+      </div>
+      <div class="mark-figure">
+        <svg class="devi-svg" viewBox="0 0 420 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Head -->
+          <path d="M140 50 C140 22 185 22 185 50 C185 65 178 78 162.5 80 C147 78 140 65 140 50 Z"
+                stroke="var(--ink)" stroke-width="2" fill="var(--paper)"/>
+          <path d="M146 28 C152 18 173 18 179 28" stroke="var(--ink)" stroke-width="1.4" fill="none"/>
+          <circle cx="162.7" cy="30.8" r="2" fill="var(--seal)"/>
+          <path d="M150 40 Q156.5 37 163 40" stroke="var(--ink)" stroke-width="1.3" fill="none"/>
+          <line x1="162.7" y1="46" x2="162.7" y2="58" stroke="var(--ink)" stroke-width="1.1" opacity="0.6"/>
+          <path d="M155 64 Q162.7 68 170 64" stroke="var(--ink)" stroke-width="1.3" fill="none"/>
+          <path d="M140 48 C133 50 133 60 140 62" stroke="var(--ink)" stroke-width="1.3" fill="none"/>
+          <path d="M185 48 C192 50 192 60 185 62" stroke="var(--ink)" stroke-width="1.3" fill="none"/>
+          <line x1="155" y1="80" x2="155" y2="94" stroke="var(--ink)" stroke-width="1.8" opacity="0.7"/>
+          <line x1="170" y1="80" x2="170" y2="94" stroke="var(--ink)" stroke-width="1.8" opacity="0.7"/>
+
+          <!-- Torso -->
+          <path d="M142 98
+                   C 115 108 100 140 96 185
+                   C 93 215 95 245 104 270
+                   C 96 295 92 320 98 350
+                   C 96 375 96 395 100 415
+                   C 102 435 115 450 132 458
+                   C 148 466 168 466 184 460
+                   C 200 452 214 438 218 418
+                   C 222 398 224 378 220 355
+                   C 226 325 230 295 222 268
+                   C 230 240 232 200 224 170
+                   C 220 130 205 105 187 98
+                   C 175 92 155 92 142 98 Z"
+                stroke="var(--ink)" stroke-width="2" fill="var(--paper)"/>
+
+          <path d="M155 110 C 163 170 162 250 150 340 C 145 380 148 420 160 450"
+                stroke="var(--ink)" stroke-width="1.2" opacity="0.35" fill="none"/>
+          <path d="M168 105 C 176 165 176 245 165 335 C 160 378 163 420 176 455"
+                stroke="var(--ink)" stroke-width="1" opacity="0.2" fill="none"/>
+          <path d="M140 360 C 138 395 144 430 155 458" stroke="var(--ink)" stroke-width="1" opacity="0.2" fill="none"/>
+          <path d="M196 350 C 200 390 196 425 184 455" stroke="var(--ink)" stroke-width="1" opacity="0.2" fill="none"/>
+
+          <line x1="148" y1="462" x2="218" y2="462" stroke="var(--ink)" stroke-width="2"/>
+
+          <!-- Right arm + Constitution book -->
+          <path d="M140 102 C 110 112 88 130 80 158 C 74 182 76 202 88 220"
+                stroke="var(--ink)" stroke-width="2" fill="none"/>
+          <g id="constitutionBook">
+            <rect x="62" y="222" width="54" height="59" rx="2.5" stroke="var(--ink)" stroke-width="2" fill="#FFFDF8"/>
+            <line x1="89" y1="222" x2="89" y2="281" stroke="var(--seal)" stroke-width="1.6" opacity="0.7"/>
+            <circle cx="89" cy="251" r="6" stroke="var(--seal)" stroke-width="1.1" fill="none" stroke-dasharray="2 1.2"/>
+            <circle cx="89" cy="251" r="1.8" fill="var(--seal)"/>
+            <path d="M84 220 C 88 214 102 214 106 220" stroke="var(--ink)" stroke-width="1.6" fill="none"/>
+          </g>
+
+          <!-- Left arm + fist -->
+          <path d="M186 100 C 205 104 222 98 232 84
+                   C 237 77 240 67 238 59
+                   C 244 56 262 55 282 54"
+                stroke="var(--ink)" stroke-width="2" fill="none"/>
+          <ellipse cx="282" cy="54" rx="9" ry="12" stroke="var(--ink)" stroke-width="2" fill="var(--paper)" transform="rotate(20 282 54)"/>
+          <path d="M276 47 L278 60 M282 45 L283 61 M288 48 L287 60" stroke="var(--ink)" stroke-width="1.1" opacity="0.5"/>
+
+          <!-- Animated scale -->
+          <g id="beamGroup">
+            <line x1="282" y1="62" x2="286" y2="112" stroke="var(--ink)" stroke-width="2"/>
+            <circle cx="286" cy="112" r="2.4" fill="var(--ink)"/>
+            <line x1="218" y1="112" x2="358" y2="112" stroke="var(--ink)" stroke-width="2.2"/>
+
+            <line x1="222" y1="112" x2="222" y2="146" stroke="var(--ink)" stroke-width="1.3"/>
+            <line x1="230" y1="112" x2="230" y2="146" stroke="var(--ink)" stroke-width="1.3"/>
+            <path d="M208 146 L244 146 L235 166 L217 166 Z" stroke="var(--ink)" stroke-width="1.6" fill="var(--paper)"/>
+            <rect x="213" y="118" width="26" height="30" rx="1.3" stroke="var(--seal)" stroke-width="1.2" fill="#FFFDF8"/>
+            <line class="doc-stroke" x1="216" y1="125" x2="236" y2="125" stroke="var(--ink-soft)" stroke-width="1.1"/>
+            <line class="doc-stroke" x1="216" y1="131" x2="236" y2="131" stroke="var(--ink-soft)" stroke-width="1.1"/>
+            <line class="doc-stroke" x1="216" y1="137" x2="230" y2="137" stroke="var(--ink-soft)" stroke-width="1.1"/>
+
+            <line x1="346" y1="112" x2="346" y2="146" stroke="var(--ink)" stroke-width="1.3"/>
+            <line x1="354" y1="112" x2="354" y2="146" stroke="var(--ink)" stroke-width="1.3"/>
+            <path d="M332 146 L368 146 L359 166 L341 166 Z" stroke="var(--ink)" stroke-width="1.6" fill="var(--paper)"/>
+            <circle id="sealGlow" cx="350" cy="156" r="11" fill="var(--seal)" opacity="0"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCKET / SERVICES -->
+  <section class="section" id="docket">
+    <div class="section-tag">Schedule of Services</div>
+    <h2>Six kinds of paperwork that usually cost you a lawyer's hourly rate.</h2>
+    <p class="section-lede">Each document below is drafted against the relevant Indian statute, formatted the way the receiving party expects to see it, and editable before you send it.</p>
+
+    <div class="docket reveal">
+      <div class="docket-row">
+        <div class="docket-num">01 / EX</div>
+        <div class="docket-title">Legal Notices</div>
+        <div class="docket-desc">Demand notices for unpaid dues, defective goods, breach of agreement, or tenancy disputes — addressed and ready to dispatch via registered post.</div>
+        <div class="docket-meta">~5 MIN DRAFT</div>
+      </div>
+      <div class="docket-row">
+        <div class="docket-num">02 / EX</div>
+        <div class="docket-title">Consumer Complaints</div>
+        <div class="docket-desc">Filings for the District Consumer Disputes Redressal Commission, structured with facts, relief sought, and supporting annexures.</div>
+        <div class="docket-meta">~8 MIN DRAFT</div>
+      </div>
+      <div class="docket-row">
+        <div class="docket-num">03 / EX</div>
+        <div class="docket-title">RTI Applications</div>
+        <div class="docket-desc">Right to Information requests addressed to the correct Public Information Officer, with the fee and format the department requires.</div>
+        <div class="docket-meta">~3 MIN DRAFT</div>
+      </div>
+      <div class="docket-row">
+        <div class="docket-num">04 / EX</div>
+        <div class="docket-title">Employment &amp; HR Letters</div>
+        <div class="docket-desc">Resignation disputes, full-and-final settlement demands, harassment complaints to Internal Committees under the POSH Act.</div>
+        <div class="docket-meta">~6 MIN DRAFT</div>
+      </div>
+      <div class="docket-row">
+        <div class="docket-num">05 / EX</div>
+        <div class="docket-title">Rent &amp; Tenancy Drafts</div>
+        <div class="docket-desc">Leave-and-license agreements, eviction notices, security deposit recovery letters under your state's rent control law.</div>
+        <div class="docket-meta">~7 MIN DRAFT</div>
+      </div>
+      <div class="docket-row">
+        <div class="docket-num">06 / EX</div>
+        <div class="docket-title">Cheque Bounce (S.138)</div>
+        <div class="docket-desc">Statutory demand notice under Section 138 of the Negotiable Instruments Act, with the 15-day compliance window calculated for you.</div>
+        <div class="docket-meta">~5 MIN DRAFT</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section class="section" id="process">
+    <div class="section-tag">How a Filing Moves</div>
+    <h2>From your situation to a sendable document, in four stages.</h2>
+
+    <div class="case-file reveal">
+      <div class="case-stage">
+        <div class="case-stage-label">Stage I</div>
+        <h3>State your matter</h3>
+        <p>Describe what happened in plain language — dates, parties, amounts. No legal vocabulary required.</p>
+      </div>
+      <div class="case-stage">
+        <div class="case-stage-label">Stage II</div>
+        <h3>Nyaya cites the law</h3>
+        <p>The relevant Act and sections are matched to your facts and shown to you, in the open, before drafting begins.</p>
+      </div>
+      <div class="case-stage">
+        <div class="case-stage-label">Stage III</div>
+        <h3>Document is drafted</h3>
+        <p>A formatted notice or complaint is generated with the structure and tone authorities and courts expect.</p>
+      </div>
+      <div class="case-stage">
+        <div class="case-stage-label">Stage IV</div>
+        <h3>You review &amp; send</h3>
+        <p>Edit any line, then download, e-sign, or dispatch by registered post — directly from your dashboard.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXHIBITS / TESTIMONIALS -->
+  <section class="section exhibit" id="exhibits">
+    <div class="section-tag">Exhibits — Filed Outcomes</div>
+    <h2>What people actually sent.</h2>
+    <p class="section-lede" style="color:rgba(247,243,234,0.7)">Real outcomes, names withheld at the filer's request — as is standard practice.</p>
+
+    <div class="exhibit-grid">
+      <div class="exhibit-card">
+        <span class="exhibit-num">EXHIBIT A</span>
+        <p class="exhibit-quote">"Got my landlord to return the deposit within nine days of sending the notice. He'd been stalling for three months."</p>
+        <div class="exhibit-who">Tenant dispute — Bengaluru</div>
+      </div>
+      <div class="exhibit-card">
+        <span class="exhibit-num">EXHIBIT B</span>
+        <p class="exhibit-quote">"The RTI got a response in nineteen days. I'd tried writing it myself twice before and got nowhere."</p>
+        <div class="exhibit-who">RTI filing — Pune</div>
+      </div>
+      <div class="exhibit-card">
+        <span class="exhibit-num">EXHIBIT C</span>
+        <p class="exhibit-quote">"Section 138 notice was cited correctly on the first draft. My actual lawyer just signed off on it."</p>
+        <div class="exhibit-who">Cheque dishonour — Ranchi</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="section" id="pricing">
+    <div class="section-tag">Schedule of Fees</div>
+    <h2>Priced like software, because that's what's doing the drafting.</h2>
+
+    <div class="pricing-grid reveal">
+      <div class="price-card">
+        <div class="price-tag">Single Filing</div>
+        <div class="price-amt">₹299 <span>/ document</span></div>
+        <div class="price-desc">For a one-off notice, complaint, or letter.</div>
+        <ul class="price-feats">
+          <li class="price-feat">1 drafted document</li>
+          <li class="price-feat">Statute citation included</li>
+          <li class="price-feat">PDF + editable export</li>
+          <li class="price-feat">Email support</li>
+        </ul>
+        <a href="#start" class="price-cta">Draft one document</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-tag">Monthly Counsel</div>
+        <div class="price-amt">₹499 <span>/ month</span></div>
+        <div class="price-desc">For ongoing disputes — landlord, employer, or vendor.</div>
+        <ul class="price-feats">
+          <li class="price-feat">Unlimited document drafts</li>
+          <li class="price-feat">Registered post dispatch</li>
+          <li class="price-feat">Follow-up notice tracking</li>
+          <li class="price-feat">Priority human review</li>
+        </ul>
+        <a href="#start" class="price-cta">Start monthly plan</a>
+      </div>
+      <div class="price-card">
+        <div class="price-tag">For Small Business</div>
+        <div class="price-amt">Custom</div>
+        <div class="price-desc">Recurring vendor, employment &amp; compliance drafting.</div>
+        <ul class="price-feats">
+          <li class="price-feat">Team accounts</li>
+          <li class="price-feat">Contract templates library</li>
+          <li class="price-feat">Bulk notice generation</li>
+          <li class="price-feat">Dedicated reviewer</li>
+        </ul>
+        <a href="#start" class="price-cta">Talk to us</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BAND -->
+  <section class="cta-band" id="start">
+    <div class="section-tag" style="justify-content:center">Ready When You Are</div>
+    <h2>State your matter. Nyaya drafts the rest.</h2>
+    <a href="#" class="btn-primary">Begin your filing →</a>
+  </section>
+
+</main>
+
+<div class="disclaimer">
+  <div class="wrap">
+    <span class="mark">§</span>
+    <span>Nyaya is an AI drafting assistant, not a licensed advocate, and does not constitute legal advice under the Advocates Act, 1961. For representation before a court or tribunal, or matters involving criminal liability, consult a licensed advocate. Documents drafted are templates for your review and judgment before filing or dispatch.</span>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="logo">न्याय <span class="mark">NYAYA</span></div>
+        <p>AI-drafted legal documents for the disputes that don't need a courtroom — yet.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Drafting</h4>
+        <a href="#docket">Legal notices</a>
+        <a href="#docket">Consumer complaints</a>
+        <a href="#docket">RTI applications</a>
+        <a href="#docket">Cheque bounce (S.138)</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#">About Nyaya</a>
+        <a href="#">Careers</a>
+        <a href="#">Press</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Terms of use</a>
+        <a href="#">Privacy policy</a>
+        <a href="#">Advocate disclosure</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 NYAYA LEGALTECH PVT. LTD.</span>
+      <span>NOT A SUBSTITUTE FOR LICENSED LEGAL COUNSEL</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Seal stamp animation after the typewriter lines finish
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      const seal = document.getElementById('sealZone');
+      if(seal) seal.classList.add('stamped');
+    }, 7200);
+  });
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        e.target.classList.add('visible');
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>
