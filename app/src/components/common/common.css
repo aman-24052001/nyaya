@@ -1,0 +1,13 @@
+.status-badge {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.status-draft { background: var(--line); color: var(--ink-soft); }
+.status-in_review { background: var(--warn-tint); color: var(--warn); }
+.status-sent { background: var(--seal-tint); color: var(--seal); }
+.status-resolved { background: var(--success-tint); color: var(--success); }

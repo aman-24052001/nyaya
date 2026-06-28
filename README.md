@@ -2,22 +2,18 @@
 
 AI-powered legal assistant for India — drafts legal notices, complaints, and documents in the format Indian authorities and courts expect.
 
-## What's here
+## In this repo
 
-- `index.html` — landing page (single-file HTML/CSS/JS)
-  - Hero: self-typing legal notice with wax-seal stamp animation
-  - "Why Nyaya" section: hand-traced Nyay Devi mark — animated scale that tips while a draft fills in, then settles level
-  - Services docket, process stages, pricing, disclaimer strip
+- **`/index.html`** — marketing landing page (single-file, static). Live at the repo's GitHub Pages root.
+- **`/app`** — the actual product: a single-page React application (chat intake → drafting workspace → document tracking). See `app/README.md` for its architecture.
 
-## Design
+## Design language
 
-Legal-document aesthetic: aged-paper cream, ink black, one seal-red accent. Source Serif 4 for headlines, JetBrains Mono for labels/citations, Inter for body copy. No generic SaaS gradients — the visual language borrows from actual Indian legal correspondence (notices, stamps, dockets).
-
-The brand mark references India's Supreme Court retiring Lady Justice's sword for the Constitution (Nyay Devi, unveiled Oct 2024) — weapon replaced by text, which is the same swap Nyaya makes: AI that drafts your remedy instead of wielding force.
+Legal-document aesthetic carried across both: aged-paper cream, ink black, one seal-red accent. Source Serif 4 for headlines, JetBrains Mono for labels/citations, Inter for body copy — no generic SaaS gradients. The brand mark (an animated Nyay Devi figure) references India's Supreme Court retiring Lady Justice's sword for the Constitution in 2024 — weapon replaced by text, the same swap Nyaya makes: AI that drafts your remedy instead of wielding force.
 
 ## Status
 
-Early stage, building iteratively. Landing page only — no backend yet.
+Early stage, building iteratively. Landing page is content-complete. The app is frontend-only with mock data — no backend yet.
 
 ## Disclaimer
 

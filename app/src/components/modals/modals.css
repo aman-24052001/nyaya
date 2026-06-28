@@ -1,0 +1,103 @@
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(28, 27, 25, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  animation: backdrop-in var(--dur-med) var(--ease);
+}
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-dialog {
+  background: var(--paper-card);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-modal);
+  width: 100%;
+  padding: 36px 32px 28px;
+  position: relative;
+  animation: dialog-in var(--dur-med) var(--ease);
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 28px; height: 28px;
+  font-size: 1.3rem;
+  color: var(--ink-faint);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.modal-close:hover { background: var(--seal-tint); color: var(--seal); }
+
+/* ---------- AUTH MODAL ---------- */
+.auth-eyebrow {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--seal);
+  margin-bottom: 14px;
+}
+.auth-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.5rem;
+  margin-bottom: 8px;
+}
+.auth-sub {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+.auth-form {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.auth-field {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.auth-field span {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--stamp);
+}
+.auth-field input {
+  border-bottom: 1px solid var(--line-strong);
+  padding: 8px 2px;
+  font-size: 0.95rem;
+  transition: border-color var(--dur-fast);
+}
+.auth-field input:focus { border-color: var(--seal); }
+.auth-field input::placeholder { color: var(--ink-faint); }
+
+.auth-submit {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--seal);
+  color: var(--paper);
+  padding: 14px;
+  transition: transform var(--dur-fast), box-shadow var(--dur-fast);
+}
+.auth-submit:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--seal-deep); }
+
+.auth-switch {
+  margin-top: 20px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.auth-switch button {
+  color: var(--seal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--seal-tint);
+}
