@@ -11,3 +11,36 @@
 .status-in_review { background: var(--warn-tint); color: var(--warn); }
 .status-sent { background: var(--seal-tint); color: var(--seal); }
 .status-resolved { background: var(--success-tint); color: var(--success); }
+
+/* ---------- SIGNED-OUT PROMPT ---------- */
+.signedout-prompt {
+  background: var(--paper-card);
+  border: 1px dashed var(--line-strong);
+  padding: 28px 26px;
+  text-align: center;
+  max-width: 420px;
+}
+.signedout-prompt p {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  margin-bottom: 18px;
+}
+.signedout-actions {
+  display: flex; gap: 10px; justify-content: center;
+}
+.signedout-btn-primary {
+  font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--seal); color: var(--paper);
+  padding: 11px 18px;
+  transition: transform var(--dur-fast);
+}
+.signedout-btn-primary:hover { transform: translateY(-1px); }
+.signedout-btn-ghost {
+  font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid var(--line-strong);
+  padding: 11px 18px;
+  transition: border-color var(--dur-fast), color var(--dur-fast);
+}
+.signedout-btn-ghost:hover { border-color: var(--seal); color: var(--seal); }

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import TopBar from '../components/shell/TopBar';
 import StatusBadge from '../components/common/StatusBadge';
+import SignedOutPrompt from '../components/common/SignedOutPrompt';
 import { usePanel } from '../context/PanelContext';
 import { useAuth } from '../context/AuthContext';
 import { mockDocuments, DOMAINS, chatPresetIntents } from '../data/mockData';
@@ -9,7 +10,7 @@ import './pages.css';
 export default function Dashboard() {
   const navigate = useNavigate();
   const { openDocument } = usePanel();
-  const { user } = useAuth();
+  const { user, isAuthed } = useAuth();
   const recent = mockDocuments.slice(0, 3);
 
   return (
@@ -41,23 +42,27 @@ export default function Dashboard() {
         <section className="recent-section">
           <div className="section-row">
             <h2 className="section-h2">Recent matters</h2>
-            <button className="section-link" onClick={() => navigate('/documents')}>View all</button>
+            {isAuthed && <button className="section-link" onClick={() => navigate('/documents')}>View all</button>}
           </div>
 
-          <div className="doc-list">
-            {recent.map(doc => {
-              const domain = DOMAINS.find(d => d.id === doc.domain);
-              return (
-                <button key={doc.id} className="doc-row" onClick={() => openDocument(doc.id)}>
-                  <div className="doc-row-main">
-                    <div className="doc-row-title">{doc.title}</div>
-                    <div className="doc-row-sub">{domain?.label} · {doc.id}</div>
-                  </div>
-                  <StatusBadge status={doc.status} />
-                </button>
-              );
-            })}
-          </div>
+          {isAuthed ? (
+            <div className="doc-list">
+              {recent.map(doc => {
+                const domain = DOMAINS.find(d => d.id === doc.domain);
+                return (
+                  <button key={doc.id} className="doc-row" onClick={() => openDocument(doc.id)}>
+                    <div className="doc-row-main">
+                      <div className="doc-row-title">{doc.title}</div>
+                      <div className="doc-row-sub">{domain?.label} · {doc.id}</div>
+                    </div>
+                    <StatusBadge status={doc.status} />
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <SignedOutPrompt message="Sign in to see your matters and drafted documents." />
+          )}
         </section>
       </div>
     </>

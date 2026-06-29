@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import SidePanel from './SidePanel';
 import { usePanel } from '../../context/PanelContext';
 import { mockDocuments, DOMAINS, STATUS } from '../../data/mockData';
@@ -6,8 +7,14 @@ import './panels.css';
 
 export default function DocumentPanel() {
   const { openDocId, closePanel } = usePanel();
+  const navigate = useNavigate();
   const doc = mockDocuments.find(d => d.id === openDocId);
   const domain = doc && DOMAINS.find(d => d.id === doc.domain);
+
+  const handleContinueEditing = () => {
+    closePanel();
+    navigate('/drafting', { state: { domain: doc.domain, documentId: doc.id } });
+  };
 
   return (
     <SidePanel open={!!openDocId} onClose={closePanel}>
@@ -35,12 +42,9 @@ export default function DocumentPanel() {
 
           <div className="panel-actions">
             {doc.status !== STATUS.SENT && doc.status !== STATUS.RESOLVED && (
-              <button className="panel-btn-primary">Continue editing</button>
+              <button className="panel-btn-primary" onClick={handleContinueEditing}>Continue editing</button>
             )}
-            {doc.status === STATUS.DRAFT && (
-              <button className="panel-btn-ghost">Review &amp; send</button>
-            )}
-            <button className="panel-btn-ghost">Download PDF</button>
+            <button className="panel-btn-ghost" onClick={() => window.print()}>Download PDF</button>
           </div>
 
           <p className="panel-disclaimer">

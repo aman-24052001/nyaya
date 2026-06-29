@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nyaya</title>
+<script>
+  // GitHub Pages has no server-side rewrites, so a hard refresh on a deep
+  // route (e.g. /nyaya/app/documents) 404s here. We redirect to index.html,
+  // encoding the intended path in a query param; index.html's inline script
+  // decodes it and hands off to React Router via history.replaceState
+  // before the app mounts, so the URL bar ends up correct either way.
+  var basePath = '/nyaya/app/';
+  var path = location.pathname.slice(basePath.length) + location.search + location.hash;
+  location.replace(basePath + '?redirect=' + encodeURIComponent(path));
+</script>
+</head>
+<body></body>
+</html>

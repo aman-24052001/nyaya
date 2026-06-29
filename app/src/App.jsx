@@ -11,7 +11,7 @@ export default function App() {
   return (
     <AuthProvider>
       <PanelProvider>
-        <BrowserRouter>
+        <BrowserRouter basename="/nyaya/app">
           <Routes>
             <Route element={<AppShell />}>
               <Route path="/" element={<Dashboard />} />

@@ -89,7 +89,7 @@ export default function Drafting() {
             <button className="panel-btn-primary" onClick={() => navigate('/documents')}>
               Review &amp; send
             </button>
-            <button className="panel-btn-ghost">Download draft</button>
+            <button className="panel-btn-ghost" onClick={() => window.print()}>Download draft</button>
           </div>
           <p className="panel-disclaimer">
             Nothing is sent automatically. Review the full text before downloading or dispatching.

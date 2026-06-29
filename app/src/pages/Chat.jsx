@@ -7,11 +7,11 @@ import './pages.css';
 function classify(text) {
   const t = text.toLowerCase();
   if (/deposit|landlord|rent|tenan/.test(t)) return 'tenancy';
-  if (/challan|fine|traffic|vehicle/.test(t)) return 'challan';
-  if (/insur|claim|policy|reject/.test(t)) return 'insurance';
-  if (/refund|defect|product|order/.test(t)) return 'consumer';
-  if (/fired|terminat|salary|wage|gratuity/.test(t)) return 'employment';
-  if (/fir|police|crime|theft/.test(t)) return 'fir';
+  if (/challan|fine|traffic|vehicle|number.?plate/.test(t)) return 'challan';
+  if (/insur|policy|premium|ombudsman/.test(t)) return 'insurance';
+  if (/refund|defect|product|order|warranty/.test(t)) return 'consumer';
+  if (/fired|terminat|salary|wage|gratuity|employer/.test(t)) return 'employment';
+  if (/\bfir\b|police complaint|crime|theft|stolen/.test(t)) return 'fir';
   if (/domestic|abuse|violence/.test(t)) return 'dv';
   if (/divorce|custody|marriage/.test(t)) return 'family';
   return null;
