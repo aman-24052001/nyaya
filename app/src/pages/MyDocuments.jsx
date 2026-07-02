@@ -22,9 +22,9 @@ export default function MyDocuments() {
   const { openDocument } = usePanel();
   const { isAuthed } = useAuth();
   const [filter, setFilter] = useState('all');
-  const { allDocs, userDocs } = useDocs();
+  const { allDocs } = useDocs();
 
-  const visible = isAuthed ? allDocs : userDocs;
+  const visible = allDocs;
   const docs = filter === 'all' ? visible : visible.filter(d => d.status === filter);
 
   return (

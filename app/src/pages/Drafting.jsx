@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import TopBar from '../components/shell/TopBar';
 import { DOMAINS } from '../data/mockData';
 import { useDocs } from '../context/DocsContext';
+import { api } from '../lib/api';
 import './pages.css';
 
 const STARTER_BODY = [
@@ -13,7 +14,7 @@ const STARTER_BODY = [
 export default function Drafting() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { saveDraft, getDoc } = useDocs();
+  const { saveDraft, setStatus, getDoc } = useDocs();
 
   const domainId = location.state?.domain;
   const documentId = location.state?.documentId;
@@ -27,6 +28,7 @@ export default function Drafting() {
   const [bodyLines, setBodyLines] = useState(existingDoc?.body?.length ? existingDoc.body : STARTER_BODY);
   const [refineInput, setRefineInput] = useState('');
   const [savedFlash, setSavedFlash] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState(() => [{
     role: 'assistant',
     text: existingDoc
@@ -44,8 +46,8 @@ export default function Drafting() {
   // Direct navigation with no context: route through intake instead of guessing a domain.
   if (!effectiveDomain) return <Navigate to="/chat" replace />;
 
-  const doSave = () => {
-    const id = saveDraft({
+  const doSave = async () => {
+    const id = await saveDraft({
       id: docId,
       title: existingDoc?.title || `${domain.label} — ${recipient || 'Draft'}`,
       domain: effectiveDomain,
@@ -56,29 +58,44 @@ export default function Drafting() {
     return id;
   };
 
-  const handleSaveLater = () => {
-    doSave();
-    navigate('/documents');
-  };
-
-  const handleReviewSend = () => {
-    doSave();
-    navigate('/documents');
-  };
-
-  const handleRefine = () => {
-    if (!refineInput.trim()) return;
-    const text = refineInput.trim();
-    setNotes(prev => [...prev, { role: 'user', text }]);
-
-    if (!recipient && /^[A-Za-z .]{3,60}$/.test(text) && text.split(' ').length <= 6) {
-      setRecipient(text);
-      setNotes(prev => [...prev, { role: 'assistant', text: `Got it — addressed to ${text}. What happened, and when?` }]);
-    } else {
-      setBodyLines(prev => [...prev, `That ${text.charAt(0).toLowerCase()}${text.slice(1)}.`]);
-      setNotes(prev => [...prev, { role: 'assistant', text: 'Added that to the draft. Anything else to include before we move to review?' }]);
+  const handleSaveLater = async () => {
+    setBusy(true);
+    try {
+      await doSave();
+      setSavedFlash(true);
+      navigate('/documents');
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const handleReviewSend = async () => {
+    setBusy(true);
+    try {
+      const id = await doSave();
+      await setStatus(id, 'in_review');
+      navigate('/documents');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRefine = async () => {
+    if (!refineInput.trim() || busy) return;
+    const text = refineInput.trim();
     setRefineInput('');
+    setNotes(prev => [...prev, { role: 'user', text }]);
+    setBusy(true);
+    try {
+      const result = await api.refine(effectiveDomain, text, bodyLines, recipient || null);
+      if (result.recipient && result.recipient !== recipient) setRecipient(result.recipient);
+      setBodyLines(result.body);
+      setNotes(prev => [...prev, { role: 'assistant', text: result.assistant_reply }]);
+    } catch {
+      setNotes(prev => [...prev, { role: 'assistant', text: "Couldn't reach the drafting service — mind trying that again?" }]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -91,7 +108,7 @@ export default function Drafting() {
         eyebrow={`§ Drafting · ${domain.label}`}
         title="Build your document"
         action={
-          <button className="topbar-cta" onClick={handleSaveLater}>
+          <button className="topbar-cta" onClick={handleSaveLater} disabled={busy}>
             {savedFlash ? 'Saved ✓' : 'Save & review later'}
           </button>
         }
@@ -112,8 +129,9 @@ export default function Drafting() {
               onChange={(e) => setRefineInput(e.target.value)}
               onKeyDown={handleKeyDown}
               rows={2}
+              disabled={busy}
             />
-            <button className="chat-send" onClick={handleRefine}>Add</button>
+            <button className="chat-send" onClick={handleRefine} disabled={busy}>Add</button>
           </div>
         </div>
 
@@ -130,7 +148,7 @@ export default function Drafting() {
           </div>
 
           <div className="panel-actions">
-            <button className="panel-btn-primary" onClick={handleReviewSend}>
+            <button className="panel-btn-primary" onClick={handleReviewSend} disabled={busy}>
               Review &amp; send
             </button>
             <button className="panel-btn-ghost" onClick={() => window.print()}>Download draft</button>

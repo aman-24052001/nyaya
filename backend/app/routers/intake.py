@@ -9,8 +9,8 @@ router = APIRouter(prefix="/intake", tags=["intake"])
 # (e.g. "claim" alone should not misroute a consumer refund to insurance).
 DOMAIN_KEYWORDS = [
     ("dv", ["domestic violence", "abuse", "beaten", "assault by husband", "assault by wife", "unsafe at home"]),
-    ("efir", ["fir", "police complaint", "theft", "robbery", "stolen", "assault", "cybercrime"]),
-    ("traffic", ["challan", "traffic fine", "e-challan", "rto"]),
+    ("fir", ["fir", "police complaint", "theft", "robbery", "stolen", "assault", "cybercrime"]),
+    ("challan", ["challan", "traffic fine", "e-challan", "rto"]),
     ("tenancy", ["landlord", "tenant", "rent", "eviction", "security deposit"]),
     ("employment", ["salary not paid", "wage", "termination", "unpaid salary", "employer", "gratuity"]),
     ("insurance", ["insurance claim", "policy claim", "ombudsman", "claim rejected", "insurer"]),

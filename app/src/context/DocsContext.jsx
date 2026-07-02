@@ -1,57 +1,75 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-import { mockDocuments, STATUS } from '../data/mockData';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { api } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 const DocsContext = createContext(null);
-const SS_KEY = 'nyaya_user_docs';
 
-function loadUserDocs() {
-  try {
-    return JSON.parse(sessionStorage.getItem(SS_KEY)) || [];
-  } catch {
-    return [];
-  }
+// Backend <-> frontend field mapping. The backend has no `title`/`updatedAt`-
+// as-camelCase concept, so we adapt at the boundary and keep components
+// working against the same shape the mock data used.
+function toFrontend(m) {
+  return {
+    id: m.id,
+    ref: m.ref,
+    title: m.title || `${m.domain} — ${m.recipient || 'Draft'}`,
+    domain: m.domain,
+    status: m.status === 'review' ? 'in_review' : m.status,
+    recipient: m.recipient || '—',
+    summary: m.body?.[0] || '',
+    body: m.body || [],
+    emergency: m.emergency,
+    updatedAt: m.updated_at,
+  };
 }
 
 export function DocsProvider({ children }) {
-  const [userDocs, setUserDocs] = useState(loadUserDocs);
+  const { isAuthed, authLoading } = useAuth();
+  const [allDocs, setAllDocs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const persist = (docs) => {
-    setUserDocs(docs);
-    try { sessionStorage.setItem(SS_KEY, JSON.stringify(docs)); } catch { /* quota/priv mode */ }
-  };
-
-  const saveDraft = useCallback(({ id, title, domain, recipient, body }) => {
-    const now = new Date().toISOString();
-    const existing = loadUserDocs();
-    const docId = id || `NYA-${new Date().getFullYear()}-${String(Math.floor(10000 + Math.random() * 89999))}`;
-    const doc = {
-      id: docId,
-      title: title || 'Untitled draft',
-      domain,
-      status: STATUS.DRAFT,
-      updatedAt: now,
-      recipient: recipient || '—',
-      summary: body?.[0] || '',
-      body: body || [],
-    };
-    const next = [doc, ...existing.filter(d => d.id !== docId)];
-    persist(next);
-    return docId;
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const matters = await api.listMatters();
+      setAllDocs(matters.map(toFrontend));
+    } catch {
+      setAllDocs([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // All docs = user-created (session) + seeded mocks; user docs win on id clash
-  const allDocs = [
-    ...userDocs,
-    ...mockDocuments.filter(m => !userDocs.some(u => u.id === m.id)),
-  ];
+  useEffect(() => {
+    if (!authLoading) refresh();
+  }, [authLoading, isAuthed, refresh]);
 
-  const getDoc = useCallback(
-    (id) => allDocs.find(d => d.id === id),
-    [userDocs] // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  // Creates a new draft matter, or updates an existing one if `id` is passed.
+  const saveDraft = useCallback(async ({ id, title, domain, recipient, body }) => {
+    let matter;
+    if (id) {
+      matter = await api.updateMatter(id, { title, recipient, body });
+    } else {
+      matter = await api.createMatter(domain, title);
+      matter = await api.updateMatter(matter.id, { title, recipient, body });
+    }
+    setAllDocs(prev => {
+      const next = prev.filter(d => d.id !== matter.id);
+      return [toFrontend(matter), ...next];
+    });
+    return matter.id;
+  }, []);
+
+  const setStatus = useCallback(async (id, status) => {
+    const backendStatus = status === 'in_review' ? 'review' : status;
+    const matter = await api.setMatterStatus(id, backendStatus);
+    setAllDocs(prev => prev.map(d => (d.id === id ? toFrontend(matter) : d)));
+    return matter;
+  }, []);
+
+  const getDoc = useCallback((id) => allDocs.find(d => d.id === id), [allDocs]);
 
   return (
-    <DocsContext.Provider value={{ allDocs, userDocs, saveDraft, getDoc }}>
+    <DocsContext.Provider value={{ allDocs, loading, saveDraft, setStatus, getDoc, refresh }}>
       {children}
     </DocsContext.Provider>
   );

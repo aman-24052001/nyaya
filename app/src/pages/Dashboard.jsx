@@ -12,9 +12,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { openDocument } = usePanel();
   const { user, isAuthed } = useAuth();
-  const { allDocs, userDocs } = useDocs();
-  const visibleDocs = isAuthed ? allDocs : userDocs;
-  const recent = visibleDocs.slice(0, 3);
+  const { allDocs } = useDocs();
+  const recent = allDocs.slice(0, 3);
 
   return (
     <>

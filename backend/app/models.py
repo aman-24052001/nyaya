@@ -26,7 +26,7 @@ class Matter(SQLModel, table=True):
     owner_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
     session_id: Optional[str] = Field(default=None, index=True)  # anon fallback
 
-    domain: str  # traffic | efir | insurance | consumer | tenancy | employment | dv | family
+    domain: str  # challan | fir | insurance | consumer | tenancy | employment | dv | family
     title: str = ""
     status: str = Field(default="draft")  # draft | review | sent
 

@@ -10,8 +10,8 @@ RECIPIENT_RE = re.compile(r"^[A-Za-z0-9 ,.&'-]{3,60}$")
 
 # Placeholder statute references per domain — replace with per-domain RAG lookup.
 DOMAINS = {
-    "traffic": "Motor Vehicles Act, 1988",
-    "efir": "Code of Criminal Procedure, 1973 / BNSS 2023",
+    "challan": "Motor Vehicles Act, 1988",
+    "fir": "Code of Criminal Procedure, 1973 / BNSS 2023",
     "insurance": "Insurance Ombudsman Rules, 2017",
     "consumer": "Consumer Protection Act, 2019",
     "tenancy": "Model Tenancy Act, 2021",

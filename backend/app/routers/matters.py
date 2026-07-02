@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Matter, User
-from ..schemas import MatterCreate, MatterOut, MatterStatusIn
+from ..models import Matter, User, utcnow
+from ..schemas import MatterCreate, MatterOut, MatterStatusIn, MatterUpdate
 from ..security import optional_user
 
 router = APIRouter(prefix="/matters", tags=["matters"])
@@ -80,6 +80,28 @@ def get_matter(
     session: Session = Depends(get_session),
 ):
     return _get_owned_matter(matter_id, user, session_id, session)
+
+
+@router.patch("/{matter_id}", response_model=MatterOut)
+def update_matter(
+    matter_id: int,
+    data: MatterUpdate,
+    session_id: Optional[str] = Query(default=None),
+    user: Optional[User] = Depends(optional_user),
+    session: Session = Depends(get_session),
+):
+    matter = _get_owned_matter(matter_id, user, session_id, session)
+    if matter.status == "sent":
+        raise HTTPException(400, "Cannot edit a matter that has already been sent")
+    for field in ("title", "recipient", "body"):
+        value = getattr(data, field)
+        if value is not None:
+            setattr(matter, field, value)
+    matter.updated_at = utcnow()
+    session.add(matter)
+    session.commit()
+    session.refresh(matter)
+    return matter
 
 
 @router.patch("/{matter_id}/status", response_model=MatterOut)

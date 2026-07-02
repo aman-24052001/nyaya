@@ -2,19 +2,31 @@ import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import TopBar from '../components/shell/TopBar';
 import { DOMAINS } from '../data/mockData';
+import { api } from '../lib/api';
 import './pages.css';
 
-function classify(text) {
-  const t = text.toLowerCase();
-  if (/deposit|landlord|rent|tenan/.test(t)) return 'tenancy';
-  if (/challan|fine|traffic|vehicle|number.?plate/.test(t)) return 'challan';
-  if (/insur|policy|premium|ombudsman/.test(t)) return 'insurance';
-  if (/refund|defect|product|order|warranty/.test(t)) return 'consumer';
-  if (/fired|terminat|salary|wage|gratuity|employer/.test(t)) return 'employment';
-  if (/\bfir\b|police complaint|crime|theft|stolen/.test(t)) return 'fir';
-  if (/domestic|abuse|violence/.test(t)) return 'dv';
-  if (/divorce|custody|marriage/.test(t)) return 'family';
-  return null;
+function replyFor(classification, domainInfo) {
+  const { domain, emergency, helplines } = classification;
+  if (emergency) {
+    const numbers = helplines.map(h => `${h.name}: ${h.number}`).join(' · ');
+    return {
+      role: 'assistant',
+      text: `Before anything else: if you are in immediate danger, call now — ${numbers}, both 24×7. When you are safe, I can help you draft a Domestic Incident Report under the PWDV Act, 2005, and locate your nearest Protection Officer.`,
+      domain,
+      emergency: true,
+    };
+  }
+  if (domain && domainInfo) {
+    return {
+      role: 'assistant',
+      text: `This sounds like a ${domainInfo.label.toLowerCase()} matter, likely under the ${domainInfo.statute}. I can draft a notice for this — want me to start, or is there more detail to add first?`,
+      domain,
+    };
+  }
+  return {
+    role: 'assistant',
+    text: "I need a bit more to classify this correctly — could you say what kind of relationship or institution is involved (a landlord, a company, an employer, the police)?",
+  };
 }
 
 export default function Chat() {
@@ -28,48 +40,50 @@ export default function Chat() {
       role: 'assistant',
       text: "Tell me what happened, in your own words — dates, amounts, names if you have them. I'll figure out which kind of document fits.",
     };
-    return preset
-      ? [opening, { role: 'user', text: preset }, replyFor(preset)]
-      : [opening];
+    return [opening];
   });
   const [input, setInput] = useState('');
-  const [classifiedDomain, setClassifiedDomain] = useState(() => preset ? classify(preset) : null);
+  const [classifiedDomain, setClassifiedDomain] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages]);
 
-  function replyFor(text) {
-    const domain = classify(text);
-    const domainInfo = DOMAINS.find(d => d.id === domain);
-    if (domain === 'dv') {
-      return {
-        role: 'assistant',
-        text: 'Before anything else: if you are in immediate danger, call 112 (emergency) or 181 (Women Helpline) — both are 24×7. When you are safe, I can help you draft a Domestic Incident Report under the PWDV Act, 2005, and locate your nearest Protection Officer.',
-        domain,
-        emergency: true,
-      };
+  const classifyAndReply = async (text) => {
+    setBusy(true);
+    try {
+      const classification = await api.classify(text);
+      const confident = classification.confidence >= 0.4;
+      const domainInfo = confident ? DOMAINS.find(d => d.id === classification.domain) : null;
+      const reply = replyFor(
+        { ...classification, domain: confident ? classification.domain : null },
+        domainInfo
+      );
+      if (reply.domain) setClassifiedDomain(reply.domain);
+      return reply;
+    } catch {
+      return { role: 'assistant', text: "Something went wrong reaching the classifier — mind trying again?" };
+    } finally {
+      setBusy(false);
     }
-    if (domain) {
-      return {
-        role: 'assistant',
-        text: `This sounds like a ${domainInfo.label.toLowerCase()} matter, likely under the ${domainInfo.statute}. I can draft a notice for this — want me to start, or is there more detail to add first?`,
-        domain,
-      };
-    }
-    return {
-      role: 'assistant',
-      text: "I need a bit more to classify this correctly — could you say what kind of relationship or institution is involved (a landlord, a company, an employer, the police)?",
-    };
-  }
+  };
 
-  const handleSend = () => {
-    if (!input.trim()) return;
-    const userMsg = { role: 'user', text: input };
-    const reply = replyFor(input);
-    if (reply.domain) setClassifiedDomain(reply.domain);
-    setMessages(prev => [...prev, userMsg, reply]);
+  useEffect(() => {
+    if (preset) {
+      setMessages(prev => [...prev, { role: 'user', text: preset }]);
+      classifyAndReply(preset).then(reply => setMessages(prev => [...prev, reply]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSend = async () => {
+    if (!input.trim() || busy) return;
+    const text = input;
     setInput('');
+    setMessages(prev => [...prev, { role: 'user', text }]);
+    const reply = await classifyAndReply(text);
+    setMessages(prev => [...prev, reply]);
   };
 
   const handleKeyDown = (e) => {
@@ -123,8 +137,11 @@ export default function Chat() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             rows={2}
+            disabled={busy}
           />
-          <button className="chat-send" onClick={handleSend}>Send</button>
+          <button className="chat-send" onClick={handleSend} disabled={busy}>
+            {busy ? '…' : 'Send'}
+          </button>
         </div>
       </div>
     </>

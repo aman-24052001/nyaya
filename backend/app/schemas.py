@@ -1,4 +1,5 @@
 from typing import Optional, List
+from datetime import datetime
 from pydantic import BaseModel, EmailStr, ConfigDict
 
 
@@ -48,6 +49,8 @@ class MatterOut(BaseModel):
     body: List[str]
     citations: List[dict]
     emergency: bool
+    created_at: datetime
+    updated_at: datetime
 
 
 class MatterCreate(BaseModel):
@@ -58,6 +61,12 @@ class MatterCreate(BaseModel):
 
 class MatterStatusIn(BaseModel):
     status: str  # draft | review | sent
+
+
+class MatterUpdate(BaseModel):
+    title: Optional[str] = None
+    recipient: Optional[str] = None
+    body: Optional[List[str]] = None
 
 
 # ---- intake ----

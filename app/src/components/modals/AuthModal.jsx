@@ -4,17 +4,25 @@ import { useAuth } from '../../context/AuthContext';
 import './modals.css';
 
 export default function AuthModal({ mode }) {
-  const { closeAuthModal, login, signup, openLogin, openSignup } = useAuth();
+  const { closeAuthModal, login, signup, openLogin, openSignup, authError } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const isSignup = mode === 'signup';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !password) return;
-    if (isSignup) signup(name || email.split('@')[0], email);
-    else login(email);
+    if (!email || !password || submitting) return;
+    setSubmitting(true);
+    try {
+      if (isSignup) await signup(name || email.split('@')[0], email, password);
+      else await login(email, password);
+    } catch {
+      // authError is already set by the context; keep the modal open
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -44,8 +52,10 @@ export default function AuthModal({ mode }) {
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
           </label>
 
-          <button type="submit" className="auth-submit">
-            {isSignup ? 'Create account' : 'Sign in'}
+          {authError && <p className="auth-error">{authError}</p>}
+
+          <button type="submit" className="auth-submit" disabled={submitting}>
+            {submitting ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}
           </button>
         </form>
 
