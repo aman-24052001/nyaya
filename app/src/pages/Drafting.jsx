@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import TopBar from '../components/shell/TopBar';
 import { DOMAINS } from '../data/mockData';
+import { useDocs } from '../context/DocsContext';
 import './pages.css';
 
 const STARTER_BODY = [
@@ -12,15 +13,58 @@ const STARTER_BODY = [
 export default function Drafting() {
   const location = useLocation();
   const navigate = useNavigate();
-  const domainId = location.state?.domain || 'consumer';
-  const domain = DOMAINS.find(d => d.id === domainId);
+  const { saveDraft, getDoc } = useDocs();
 
-  const [recipient, setRecipient] = useState('');
-  const [bodyLines, setBodyLines] = useState(STARTER_BODY);
+  const domainId = location.state?.domain;
+  const documentId = location.state?.documentId;
+  const existingDoc = documentId ? getDoc(documentId) : null;
+
+  const effectiveDomain = existingDoc?.domain || domainId;
+  const domain = DOMAINS.find(d => d.id === effectiveDomain);
+
+  const [docId, setDocId] = useState(existingDoc?.id || null);
+  const [recipient, setRecipient] = useState(existingDoc?.recipient !== '—' ? (existingDoc?.recipient || '') : '');
+  const [bodyLines, setBodyLines] = useState(existingDoc?.body?.length ? existingDoc.body : STARTER_BODY);
   const [refineInput, setRefineInput] = useState('');
-  const [notes, setNotes] = useState([
-    { role: 'assistant', text: `Drafting under the ${domain.statute}. Tell me the recipient's name, and any specific dates, amounts, or facts to include — I'll fold them into the notice on the right.` },
-  ]);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const [notes, setNotes] = useState(() => [{
+    role: 'assistant',
+    text: existingDoc
+      ? `Resuming "${existingDoc.title}". Add or change details below — the document on the right updates as you go.`
+      : `Drafting under the ${domain?.statute || 'applicable statute'}. Tell me the recipient's name, and any specific dates, amounts, or facts to include — I'll fold them into the notice on the right.`,
+  }]);
+
+  useEffect(() => {
+    if (savedFlash) {
+      const t = setTimeout(() => setSavedFlash(false), 2000);
+      return () => clearTimeout(t);
+    }
+  }, [savedFlash]);
+
+  // Direct navigation with no context: route through intake instead of guessing a domain.
+  if (!effectiveDomain) return <Navigate to="/chat" replace />;
+
+  const doSave = () => {
+    const id = saveDraft({
+      id: docId,
+      title: existingDoc?.title || `${domain.label} — ${recipient || 'Draft'}`,
+      domain: effectiveDomain,
+      recipient,
+      body: bodyLines,
+    });
+    setDocId(id);
+    return id;
+  };
+
+  const handleSaveLater = () => {
+    doSave();
+    navigate('/documents');
+  };
+
+  const handleReviewSend = () => {
+    doSave();
+    navigate('/documents');
+  };
 
   const handleRefine = () => {
     if (!refineInput.trim()) return;
@@ -47,8 +91,8 @@ export default function Drafting() {
         eyebrow={`§ Drafting · ${domain.label}`}
         title="Build your document"
         action={
-          <button className="topbar-cta" onClick={() => navigate('/documents')}>
-            Save &amp; review later
+          <button className="topbar-cta" onClick={handleSaveLater}>
+            {savedFlash ? 'Saved ✓' : 'Save & review later'}
           </button>
         }
       />
@@ -77,7 +121,7 @@ export default function Drafting() {
           <div className="draft-doc-card">
             <div className="panel-doc-head">
               <div>TO,<br/>{recipient || <span className="draft-placeholder">recipient name</span>}</div>
-              <div className="panel-doc-ref">REF: NYA-2026-DRAFT<br/>DATE: {new Date().toLocaleDateString('en-IN')}</div>
+              <div className="panel-doc-ref">REF: {docId || 'NYA-2026-DRAFT'}<br/>DATE: {new Date().toLocaleDateString('en-IN')}</div>
             </div>
             <div className="panel-doc-title">Legal Notice</div>
             {bodyLines.map((line, i) => (
@@ -86,7 +130,7 @@ export default function Drafting() {
           </div>
 
           <div className="panel-actions">
-            <button className="panel-btn-primary" onClick={() => navigate('/documents')}>
+            <button className="panel-btn-primary" onClick={handleReviewSend}>
               Review &amp; send
             </button>
             <button className="panel-btn-ghost" onClick={() => window.print()}>Download draft</button>

@@ -4,14 +4,17 @@ import StatusBadge from '../components/common/StatusBadge';
 import SignedOutPrompt from '../components/common/SignedOutPrompt';
 import { usePanel } from '../context/PanelContext';
 import { useAuth } from '../context/AuthContext';
-import { mockDocuments, DOMAINS, chatPresetIntents } from '../data/mockData';
+import { DOMAINS, chatPresetIntents } from '../data/mockData';
+import { useDocs } from '../context/DocsContext';
 import './pages.css';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { openDocument } = usePanel();
   const { user, isAuthed } = useAuth();
-  const recent = mockDocuments.slice(0, 3);
+  const { allDocs, userDocs } = useDocs();
+  const visibleDocs = isAuthed ? allDocs : userDocs;
+  const recent = visibleDocs.slice(0, 3);
 
   return (
     <>
@@ -42,10 +45,10 @@ export default function Dashboard() {
         <section className="recent-section">
           <div className="section-row">
             <h2 className="section-h2">Recent matters</h2>
-            {isAuthed && <button className="section-link" onClick={() => navigate('/documents')}>View all</button>}
+            {(isAuthed || recent.length > 0) && <button className="section-link" onClick={() => navigate('/documents')}>View all</button>}
           </div>
 
-          {isAuthed ? (
+          {(isAuthed || recent.length > 0) ? (
             <div className="doc-list">
               {recent.map(doc => {
                 const domain = DOMAINS.find(d => d.id === doc.domain);

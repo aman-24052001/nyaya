@@ -225,3 +225,23 @@
   .docket-table-head, .docket-table-row { grid-template-columns: 2fr 1fr; }
   .docket-table-date { display: none; }
 }
+
+/* ---------- EMERGENCY BAR (DV classification) ---------- */
+.chat-emergency-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  background: var(--seal); color: var(--paper);
+  padding: 14px 40px;
+  font-size: 0.9rem;
+}
+.chat-emergency-actions { display: flex; gap: 10px; }
+.chat-emergency-btn {
+  font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--paper); color: var(--seal);
+  padding: 10px 16px;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .chat-emergency-bar { padding: 14px 20px; }
+}

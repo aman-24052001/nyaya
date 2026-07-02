@@ -42,6 +42,14 @@ export default function Chat() {
   function replyFor(text) {
     const domain = classify(text);
     const domainInfo = DOMAINS.find(d => d.id === domain);
+    if (domain === 'dv') {
+      return {
+        role: 'assistant',
+        text: 'Before anything else: if you are in immediate danger, call 112 (emergency) or 181 (Women Helpline) — both are 24×7. When you are safe, I can help you draft a Domestic Incident Report under the PWDV Act, 2005, and locate your nearest Protection Officer.',
+        domain,
+        emergency: true,
+      };
+    }
     if (domain) {
       return {
         role: 'assistant',
@@ -81,6 +89,16 @@ export default function Chat() {
             </div>
           ))}
         </div>
+
+        {classifiedDomain === 'dv' && (
+          <div className="chat-emergency-bar">
+            <strong>In danger right now?</strong>
+            <div className="chat-emergency-actions">
+              <a href="tel:112" className="chat-emergency-btn">Call 112</a>
+              <a href="tel:181" className="chat-emergency-btn">Call 181 (Women Helpline)</a>
+            </div>
+          </div>
+        )}
 
         {domainInfo && (
           <div className="chat-classify-bar">

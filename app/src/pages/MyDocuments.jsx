@@ -5,7 +5,8 @@ import StatusBadge from '../components/common/StatusBadge';
 import SignedOutPrompt from '../components/common/SignedOutPrompt';
 import { usePanel } from '../context/PanelContext';
 import { useAuth } from '../context/AuthContext';
-import { mockDocuments, DOMAINS, STATUS } from '../data/mockData';
+import { DOMAINS, STATUS } from '../data/mockData';
+import { useDocs } from '../context/DocsContext';
 import './pages.css';
 
 const FILTERS = [
@@ -21,8 +22,10 @@ export default function MyDocuments() {
   const { openDocument } = usePanel();
   const { isAuthed } = useAuth();
   const [filter, setFilter] = useState('all');
+  const { allDocs, userDocs } = useDocs();
 
-  const docs = filter === 'all' ? mockDocuments : mockDocuments.filter(d => d.status === filter);
+  const visible = isAuthed ? allDocs : userDocs;
+  const docs = filter === 'all' ? visible : visible.filter(d => d.status === filter);
 
   return (
     <>
@@ -32,7 +35,7 @@ export default function MyDocuments() {
         action={isAuthed && <button className="topbar-cta" onClick={() => navigate('/chat')}>+ New matter</button>}
       />
       <div className="page-body">
-        {!isAuthed ? (
+        {!isAuthed && visible.length === 0 ? (
           <SignedOutPrompt message="Sign in to see your drafted and sent documents." />
         ) : (
           <>

@@ -17,11 +17,16 @@
   box-shadow: var(--shadow-panel);
   z-index: 95;
   transform: translateX(100%);
-  transition: transform var(--dur-med) var(--ease);
+  visibility: hidden; /* removes hidden panel from tab order */
+  transition: transform var(--dur-med) var(--ease), visibility 0s var(--dur-med);
   display: flex;
   flex-direction: column;
 }
-.side-panel.open { transform: translateX(0); }
+.side-panel.open {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform var(--dur-med) var(--ease), visibility 0s;
+}
 
 .panel-close {
   position: absolute; top: 18px; right: 18px;

@@ -1,14 +1,16 @@
 import { useNavigate } from 'react-router-dom';
 import SidePanel from './SidePanel';
 import { usePanel } from '../../context/PanelContext';
-import { mockDocuments, DOMAINS, STATUS } from '../../data/mockData';
+import { DOMAINS, STATUS } from '../../data/mockData';
+import { useDocs } from '../../context/DocsContext';
 import StatusBadge from '../common/StatusBadge';
 import './panels.css';
 
 export default function DocumentPanel() {
   const { openDocId, closePanel } = usePanel();
   const navigate = useNavigate();
-  const doc = mockDocuments.find(d => d.id === openDocId);
+  const { getDoc } = useDocs();
+  const doc = openDocId ? getDoc(openDocId) : null;
   const domain = doc && DOMAINS.find(d => d.id === doc.domain);
 
   const handleContinueEditing = () => {
